@@ -21,7 +21,14 @@ fit_gwrf(
   focal_indices = NULL,
   keep_local_models = FALSE,
   seed = NULL,
-  verbose = TRUE
+  verbose = TRUE,
+  n_workers = 1L,
+  num.threads = NULL,
+  newdata = NULL,
+  newcoords = NULL,
+  neighborhood_diagnostics = FALSE,
+  max_distance = NULL,
+  min_neighbors = NULL
 )
 }
 \arguments{
@@ -84,6 +91,38 @@ random-forest fitting.}
 
 \item{verbose}{Logical indicating whether progress messages are displayed
 during model fitting.}
+
+\item{n_workers}{Positive integer giving the number of focal models to fit
+concurrently. The default is \code{1}, which fits focal models
+sequentially. Values greater than 1 use fork-based parallel processing
+and are currently supported only on Unix-like systems.}
+
+\item{num.threads}{Optional positive integer giving the number of threads
+used by \code{ranger::ranger()} within each focal model. If \code{NULL},
+the \code{ranger} default is used for sequential fitting. When
+\code{n_workers > 1} and \code{num.threads = NULL}, this is automatically
+set to 1 to avoid nested parallelism.}
+
+\item{newdata}{Optional nonempty data frame of predictors at independent
+prediction locations. Supply together with \code{newcoords}, instead of
+\code{focal_indices}. Column names must be unique. Response values, if present,
+are not used. Independent prediction requires a single named numeric
+response column and predictors from the supplied training data.}
+
+\item{newcoords}{Optional finite numeric matrix or data frame with two
+columns and one row per row of \code{newdata}, in the coordinate system of
+\code{coords}.}
+
+\item{neighborhood_diagnostics}{Logical; append local neighborhood and
+case-weight diagnostics to \code{local_results}. See \code{\link[=cv_gwrf]{cv_gwrf()}}.}
+
+\item{max_distance}{Optional positive finite maximum adaptive radius, in
+coordinate units. See \code{\link[=build_neighbors]{build_neighbors()}}.}
+
+\item{min_neighbors}{Optional minimum number of usable neighborhood units
+(rows or unique locations). A unit is usable if it contains at least one
+complete row with positive case weight (any complete row if unweighted).
+This is additional to the existing minimum of 10 complete training rows.}
 }
 \value{
 An object of class \code{"gwrf_fit"}. The object is a named list
@@ -98,7 +137,13 @@ and, when available, local variable-importance values prefixed with
 \code{"vi_"}.
 
 The \code{diagnostics} component is a list containing overall RMSE, MAE,
-R-squared, and the number of focal models fitted.
+R-squared, and the number of focal models requested.
+In independent prediction mode, \code{focal_index} indexes rows of \code{newdata},
+the \code{x} and \code{y} columns are prediction coordinates, and observed responses,
+residuals and response-based diagnostics are \code{NA}. The returned object
+also contains \code{prediction_mode = "independent"} and \code{newcoords}.
+Insufficient neighborhoods may produce missing predictions.
+\code{predict()} retrieves the predictions in their original target-row order.
 }
 \description{
 Fits a separate random-forest model for each focal observation or spatial
@@ -116,11 +161,24 @@ the number of nearest unique spatial locations rather than the number of
 individual rows. This prevents repeated observations from the same location
 from being treated as separate spatial neighbors.
 
+When \code{newdata} and \code{newcoords} are supplied, \code{data} and \code{coords} contain
+eligible training observations only. One local forest is fitted for each
+row of \code{newdata}, centered on its corresponding \code{newcoords} row. No response
+from \code{newdata} is used for fitting or scoring. The caller must exclude
+held-out observations from the training inputs when validating a model.
+The same serial and parallel fitting options apply in both modes.
+
 Spatial weights are determined by the selected kernel and the distances
 between the focal location and neighboring observations or locations.
 Variable importance describes predictive reliance within each fitted local
 forest and does not indicate effect direction, statistical significance, or
 causality.
+
+Focal models can be fitted in parallel by setting \code{n_workers > 1}.
+Parallelization occurs across focal locations rather than within individual
+random forests. To avoid oversubscribing available processors, each local
+\code{ranger} fit should generally use a single thread when multiple focal
+workers are active.
 }
 \examples{
 set.seed(1)

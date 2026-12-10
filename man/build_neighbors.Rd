@@ -6,17 +6,20 @@
 \usage{
 build_neighbors(
   coords,
-  focal_index,
+  focal_index = NULL,
   bandwidth,
   adaptive = TRUE,
   neighbor_unit = c("row", "location"),
-  location_id = NULL
+  location_id = NULL,
+  focal_coords = NULL,
+  max_distance = NULL
 )
 }
 \arguments{
 \item{coords}{Numeric matrix or data frame containing spatial coordinates.}
 
-\item{focal_index}{Integer index identifying the focal observation.}
+\item{focal_index}{Integer index identifying the focal observation in
+\code{coords}. Supply either \code{focal_index} or \code{focal_coords}, not both.}
 
 \item{bandwidth}{Numeric bandwidth. For adaptive neighborhoods, this is
 the number of neighboring rows or unique locations.}
@@ -29,7 +32,16 @@ locations (\code{"location"}).}
 
 \item{location_id}{Optional vector identifying the spatial location
 associated with each observation. Required when
-\code{neighbor_unit = "location"}.}
+\code{neighbor_unit = "location"}. Independent or distance-capped
+neighborhoods require all rows of an identifier to share one coordinate pair.}
+
+\item{focal_coords}{Optional finite numeric vector of length two giving
+the coordinates of an independent focal location, in the same coordinate
+system as \code{coords}. When supplied, \code{coords} contains only candidate rows.}
+
+\item{max_distance}{Optional positive finite maximum adaptive radius in
+coordinate units. Only available with \code{adaptive = TRUE}. At most the
+requested number of units are selected, and none beyond this radius.}
 }
 \value{
 A list describing the spatial neighborhood of the focal
@@ -49,11 +61,13 @@ was constructed using rows or unique locations.}
 \item{neighbor_location_id}{For location-based neighborhoods, the
 identifiers of the selected unique locations; \code{NULL} for row-based
 neighborhoods.}
+\item{unconstrained_bandwidth, bandwidth_capped}{When \code{max_distance} is
+supplied, the radius before capping and whether it exceeded the cap.}
 }
 }
 \description{
 Identifies neighboring observations or unique spatial locations for a
-focal observation.
+focal observation or an independent prediction location.
 }
 \examples{
 coords <- matrix(

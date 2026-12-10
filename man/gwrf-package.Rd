@@ -6,7 +6,7 @@
 \alias{gwrf-package}
 \title{gwrf: Geographically Weighted Random Forests}
 \description{
-Fits geographically weighted random forest models using spatially localized training neighborhoods and 'ranger' as the random forest engine. Supports fixed-distance and adaptive neighborhoods defined by observation rows or unique spatial locations, including repeated observations at the same location. Provides local predictions and permutation-based variable importance for examining spatial variation in predictive relationships. The geographical random forest approach is described by Georganos et al. (2021) \doi{10.1080/10106049.2019.1595177}, and the 'ranger' engine by Wright and Ziegler (2017) \doi{10.18637/jss.v077.i01}.
+Fits geographically weighted random forest models using spatially localized training neighborhoods and 'ranger' as the random forest engine. Supports fixed-distance and adaptive neighborhoods defined by observation rows or unique spatial locations, including repeated observations at the same location. Provides local predictions and permutation-based variable importance for examining spatial variation in predictive relationships. Supports prediction at independent locations, user-defined spatial cross-validation, repeated cross-validation, and diagnostics of local training neighborhoods. Optional distance and neighbor-count constraints limit adaptive neighborhood expansion and identify unsupported locations. The geographical random forest approach is described by Georganos et al. (2021) \doi{10.1080/10106049.2019.1595177}, and the 'ranger' engine by Wright and Ziegler (2017) \doi{10.18637/jss.v077.i01}.
 }
 \seealso{
 Useful links:

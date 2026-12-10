@@ -2,22 +2,27 @@
 % Please edit documentation in R/predict_gwrf_fit.R
 \name{predict.gwrf_fit}
 \alias{predict.gwrf_fit}
-\title{Return fitted local predictions}
+\title{Return local predictions}
 \usage{
-\method{predict}{gwrf_fit}(object, ...)
+\method{predict}{gwrf_fit}(object, newdata = NULL, newcoords = NULL, ...)
 }
 \arguments{
 \item{object}{A gwrf_fit object.}
+
+\item{newdata, newcoords}{Not supported by this extractor. Use \code{\link[=fit_gwrf]{fit_gwrf()}}
+to fit new local forests at independent prediction locations.}
 
 \item{...}{Unused.}
 }
 \value{
 A numeric vector containing the fitted local prediction for each
-focal observation represented in \code{object$local_results}, in the same order
-as the rows of that table.
+focal observation or independent prediction location represented in
+\code{object$local_results}, in the same order as the rows of that table.
+To fit new local forests at independent locations, use \code{fit_gwrf()}
+with \code{newdata} and \code{newcoords}. This method does not refit models.
 }
 \description{
-Return fitted local predictions
+Return local predictions
 }
 \examples{
 example_fit <- structure(

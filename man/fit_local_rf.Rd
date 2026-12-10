@@ -8,7 +8,7 @@ fit_local_rf(
   data,
   formula,
   coords,
-  focal_index,
+  focal_index = NULL,
   bandwidth,
   adaptive = TRUE,
   kernel = "bisquare",
@@ -20,7 +20,13 @@ fit_local_rf(
   seed = NULL,
   keep_model = FALSE,
   neighbor_unit = "row",
-  location_id = NULL
+  location_id = NULL,
+  num.threads = NULL,
+  focal_coords = NULL,
+  newdata = NULL,
+  neighborhood_diagnostics = FALSE,
+  max_distance = NULL,
+  min_neighbors = NULL
 )
 }
 \arguments{
@@ -30,7 +36,8 @@ fit_local_rf(
 
 \item{coords}{Numeric matrix/data frame with 2 columns.}
 
-\item{focal_index}{Integer index of the focal observation.}
+\item{focal_index}{Integer index of the focal observation in \code{data}.
+Omit this when supplying \code{focal_coords} and \code{newdata}.}
 
 \item{bandwidth}{Adaptive k or fixed distance threshold.}
 
@@ -59,17 +66,43 @@ locations (\code{"location"}).}
 \item{location_id}{Optional vector identifying the spatial location
 associated with each observation. Required when
 \code{neighbor_unit = "location"}.}
+
+\item{num.threads}{Optional positive integer giving the number of threads
+used by \code{ranger::ranger()} for this local random forest. If
+\code{NULL}, the \code{ranger} default is used.}
+
+\item{focal_coords}{Optional numeric vector of length two giving the
+coordinates of an independent prediction location. Supply together
+with \code{newdata}, instead of \code{focal_index}.}
+
+\item{newdata}{Optional one-row data frame of predictors at the independent
+prediction location, with unique column names. A response value is not
+required or used. Independent prediction requires a single named numeric
+response column and predictors from the supplied training data.}
+
+\item{neighborhood_diagnostics}{Logical; return local neighborhood and
+case-weight diagnostics. See \code{\link[=cv_gwrf]{cv_gwrf()}} for their interpretation.}
+
+\item{max_distance}{Optional positive finite maximum adaptive radius, in
+coordinate units. See \code{\link[=build_neighbors]{build_neighbors()}}.}
+
+\item{min_neighbors}{Optional minimum number of usable neighborhood units
+(rows or unique locations). A unit is usable if it contains at least one
+complete row with positive case weight (any complete row if unweighted).
+This is additional to the existing minimum of 10 complete training rows.}
 }
 \value{
 A named list containing the results for one focal local random
 forest:
 \describe{
-\item{focal_index}{Integer index of the focal observation.}
-\item{observed}{Observed response value at the focal observation.}
+\item{focal_index}{Integer index of the focal observation, or \code{NA}
+for an independent prediction location.}
+\item{observed}{Observed response at the indexed focal observation,
+or \code{NA} for an independent prediction location.}
 \item{prediction}{Prediction from the local random forest for the focal
 observation.}
-\item{residual}{Observed minus predicted response for the focal
-observation.}
+\item{residual}{Observed minus predicted response for the indexed focal
+observation, or \code{NA} for an independent prediction location.}
 \item{n_local}{Number of complete observations used to fit the local
 random forest.}
 \item{local_bandwidth}{Realized spatial bandwidth of the local
@@ -78,10 +111,23 @@ neighborhood.}
 importance values, or \code{NA} when importance cannot be calculated.}
 \item{ranger_model}{The fitted \code{ranger} model when \code{keep_model = TRUE};
 otherwise \code{NULL}.}
+\item{neighborhood_diagnostics}{Optional named list describing the
+selected neighborhood and complete-row case weights.}
 }
 }
 \description{
 Fit one local random forest
+}
+\details{
+In independent prediction mode, \code{data} and \code{coords} must contain
+only eligible training observations. The local forest is centered on
+\code{focal_coords} and predicts at \code{newdata}. The returned focal index, observed
+response and residual are \code{NA}. As in indexed fitting, neighborhoods with
+fewer than 10 complete training rows return missing predictions. Independent
+weighted fits also return missing predictions if all complete-row weights
+are zero. If either constraint is supplied, unsupported fits return missing
+predictions and \code{constraint_diagnostics} gives the uncapped radius,
+whether it was capped, usable neighbor count and fit status. Coordinates use the same Euclidean distance units as \code{coords}.
 }
 \examples{
 set.seed(1)
